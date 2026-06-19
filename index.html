@@ -1,0 +1,2570 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>고대 혼밥/카공 맵 🐯</title>
+  
+  <!-- SEO Meta Tags for GitHub Pages -->
+  <meta name="description" content="고려대학교 안암캠퍼스 주변의 맛있는 혼밥 식당과 작업하기 좋은 카공 카페들을 소개하는 지도 서비스입니다. 실시간 혼잡도 제보 및 사용자 장소 추가 기능을 이용해보세요!" />
+  <meta name="keywords" content="고려대, 고려대학교, 안암역, 혼밥, 카공, 고려대맛집, 고려대카페, 고대혼밥, 고대카공" />
+  <meta property="og:title" content="고대 혼밥/카공 맵 🐯" />
+  <meta property="og:description" content="고려대학교 주변 혼밥 식당 & 카공 카페 실시간 정보 지도" />
+  <meta property="og:type" content="website" />
+  
+  <!-- Premium Fonts (Pretendard & Outfit) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS (Loaded for demo/fallback map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <style>
+    :root {
+      /* === KU Crimson & White Theme === */
+      --crimson: #A41D35;
+      --crimson-dark: #7d1628;
+      --crimson-light: rgba(164, 29, 53, 0.08);
+      --crimson-mid:  rgba(164, 29, 53, 0.18);
+      --bg-dark: #f5f4f2;
+      --panel-bg: rgba(255, 255, 255, 0.92);
+      --panel-bg-solid: #ffffff;
+      --sidebar-bg: rgba(252, 250, 249, 0.97);
+      --border-light: rgba(164, 29, 53, 0.12);
+      --border-focus: rgba(164, 29, 53, 0.5);
+      --accent-cyan: #A41D35;
+      --accent-blue: #A41D35;
+      --accent-purple: #7d1628;
+      --accent-honbab: #A41D35;
+      --accent-kagong: #2c6fad;
+      --text-primary: #1a1a1a;
+      --text-secondary: #6b6b6b;
+      --shadow-sm: 0 2px 8px rgba(164,29,53,0.08);
+      --shadow-md: 0 6px 20px rgba(164,29,53,0.12);
+      --font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #f0eeec;
+      color: var(--text-primary);
+      font-family: var(--font-family);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* --- HEADER STYLING --- */
+    header {
+      background: var(--crimson);
+      border-bottom: 3px solid var(--crimson-dark);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 1000;
+      flex-shrink: 0;
+      box-shadow: 0 2px 12px rgba(164,29,53,0.35);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-tiger {
+      font-size: 24px;
+      animation: pulse 2s infinite ease-in-out;
+      filter: drop-shadow(0 0 6px rgba(255,255,255,0.4));
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+      font-family: 'Outfit', var(--font-family);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+
+    .header-center {
+      display: flex;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      color: rgba(255, 255, 255, 0.85);
+      padding: 7px 16px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-family);
+    }
+
+    .filter-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      border-color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .filter-btn.active {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: var(--crimson);
+      box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+      font-weight: 800;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      color: rgba(255, 255, 255, 0.85);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      transform: rotate(20deg);
+    }
+
+    /* --- MAIN CONTENT LAYOUT --- */
+    .app-container {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    /* --- SIDEBAR (DESKTOP) --- */
+    .sidebar {
+      width: 380px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid rgba(164,29,53,0.1);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      transition: transform 0.3s ease;
+      flex-shrink: 0;
+      box-shadow: 2px 0 12px rgba(164,29,53,0.06);
+    }
+
+    .sidebar-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .search-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      background: #ffffff;
+      border: 1.5px solid rgba(164,29,53,0.15);
+      border-radius: 8px;
+      padding: 10px 14px 10px 38px;
+      color: var(--text-primary);
+      font-family: var(--font-family);
+      font-size: 14px;
+      outline: none;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .search-input:focus {
+      border-color: var(--crimson);
+      box-shadow: 0 0 0 3px rgba(164,29,53,0.12);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    /* --- TAGS SECTION (SIDEBAR FILTER) --- */
+    .tags-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .tags-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 2px 0 2px;
+    }
+
+    .tags-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--crimson);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tags-section-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tags-action-btn-link {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      font-family: var(--font-family);
+      transition: color 0.15s ease;
+    }
+
+    .tags-action-btn-link:hover {
+      color: var(--crimson);
+    }
+
+    .tags-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: none;
+      overflow: hidden;
+      transition: max-height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      padding-bottom: 2px;
+    }
+
+    .tags-container.collapsed {
+      max-height: 28px; /* Restrict height to show only first row */
+    }
+
+    .tag-chip {
+      background: #ffffff;
+      border: 1.5px solid rgba(164,29,53,0.12);
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .tag-chip .tag-count {
+      font-size: 9px;
+      background: rgba(164,29,53,0.06);
+      color: var(--text-secondary);
+      padding: 1px 5px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .tag-chip:hover {
+      border-color: var(--crimson);
+      color: var(--crimson);
+      background: var(--crimson-light);
+    }
+
+    .tag-chip:hover .tag-count {
+      background: rgba(164,29,53,0.12);
+      color: var(--crimson);
+    }
+
+    .tag-chip.selected {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .tag-chip.selected .tag-count {
+      background: rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+
+    /* --- INTERACTIVE TAG EDITOR (MODAL) --- */
+    .tag-editor-wrapper {
+      background: #ffffff;
+      border: 1.5px solid rgba(164,29,53,0.15);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tag-editor-wrapper:focus-within {
+      border-color: var(--crimson);
+      box-shadow: 0 0 0 3px rgba(164,29,53,0.12);
+    }
+
+    .tag-editor-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 24px;
+    }
+
+    .tag-editor-chip {
+      background: var(--crimson-light);
+      border: 1.5px solid rgba(164,29,53,0.2);
+      color: var(--crimson);
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tag-editor-chip-remove {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--crimson);
+      opacity: 0.7;
+      transition: opacity 0.15s ease;
+      display: inline-block;
+      margin-left: 2px;
+    }
+
+    .tag-editor-chip-remove:hover {
+      opacity: 1;
+    }
+
+    .tag-editor-input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tag-editor-input {
+      flex: 1;
+      border: 1.5px solid rgba(164,29,53,0.15);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-family: var(--font-family);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .tag-editor-input:focus {
+      border-color: var(--crimson);
+    }
+
+    .tag-add-btn {
+      padding: 8px 16px !important;
+      font-size: 12px !important;
+      height: auto !important;
+      border-radius: 6px !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tag-suggestions-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .tag-suggestions-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 90px;
+      overflow-y: auto;
+      background: #fdfcfb;
+      border-radius: 6px;
+      border: 1px dashed rgba(164,29,53,0.15);
+      padding: 8px;
+    }
+
+    .tag-suggestion-chip {
+      background: #f7f5f4;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      color: var(--text-secondary);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tag-suggestion-chip:hover {
+      background: var(--crimson-light);
+      border-color: var(--crimson);
+      color: var(--crimson);
+    }
+
+    /* --- PLACES LIST --- */
+    .place-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .place-card {
+      background: #ffffff;
+      border: 1.5px solid rgba(164,29,53,0.1);
+      border-radius: 12px;
+      padding: 16px;
+      transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(164,29,53,0.05);
+    }
+
+    .place-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(164,29,53,0.3);
+      box-shadow: 0 6px 18px rgba(164,29,53,0.12);
+    }
+
+    .place-card.active {
+      border-color: var(--crimson);
+      box-shadow: 0 0 0 2px rgba(164,29,53,0.15), 0 4px 16px rgba(164,29,53,0.12);
+    }
+
+    .place-card.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(to bottom, var(--crimson), var(--crimson-dark));
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+
+    .place-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+
+    .place-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 10px;
+      letter-spacing: -0.2px;
+    }
+
+    .place-badge.honbab {
+      background: var(--crimson-light);
+      color: var(--crimson);
+      border: 1.5px solid rgba(164,29,53,0.25);
+    }
+
+    .place-badge.kagong {
+      background: rgba(44, 111, 173, 0.08);
+      color: #2c6fad;
+      border: 1.5px solid rgba(44,111,173,0.25);
+    }
+
+    .place-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      margin-bottom: 10px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+    }
+
+    .card-tags {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .card-tag {
+      font-size: 10px;
+      color: var(--text-secondary);
+      background: #f7f4f4;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(164,29,53,0.1);
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .status-free { color: #10b981; }
+    .status-free .status-dot { background-color: #10b981; box-shadow: 0 0 6px #10b981; }
+
+    .status-normal { color: #f59e0b; }
+    .status-normal .status-dot { background-color: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+
+    .status-crowded { color: #ef4444; }
+    .status-crowded .status-dot { background-color: #ef4444; box-shadow: 0 0 6px #ef4444; }
+
+    .status-none { color: #64748b; }
+    .status-none .status-dot { background-color: #64748b; }
+
+    /* --- MAP AREA STYLING --- */
+    .map-area {
+      flex: 1;
+      height: 100%;
+      position: relative;
+      background-color: #e8e4e0;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Light background for Leaflet */
+    .leaflet-container {
+      background: #e8e4e0 !important;
+    }
+
+    /* --- MAP POPUP / OVERLAY BRANDING --- */
+    /* Leaflet Popup Styling */
+    .leaflet-popup-content-wrapper {
+      background: #ffffff !important;
+      color: var(--text-primary) !important;
+      border: 1.5px solid rgba(164,29,53,0.15) !important;
+      border-radius: 14px !important;
+      box-shadow: 0 8px 28px rgba(164,29,53,0.15), 0 2px 8px rgba(0,0,0,0.08) !important;
+      padding: 0 !important;
+      width: 260px;
+    }
+
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 260px !important;
+    }
+
+    .leaflet-popup-tip {
+      background: #ffffff !important;
+    }
+
+    .leaflet-popup-close-button {
+      color: var(--text-secondary) !important;
+      font-size: 18px !important;
+      top: 8px !important;
+      right: 10px !important;
+    }
+
+    /* Kakao Overlay & Leaflet Overlay Inner content structure */
+    .popup-card {
+      padding: 16px;
+      font-family: var(--font-family);
+    }
+
+    .popup-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--crimson);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .popup-category {
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--crimson-light);
+      border: 1px solid rgba(164,29,53,0.2);
+      padding: 2px 7px;
+      border-radius: 4px;
+      color: var(--crimson);
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+
+    .popup-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+
+    .popup-tags {
+      font-size: 11px;
+      color: var(--crimson);
+      margin-bottom: 12px;
+      font-weight: 600;
+      opacity: 0.75;
+    }
+
+    .popup-report-box {
+      border-top: 1px solid rgba(164,29,53,0.1);
+      padding-top: 10px;
+      margin-bottom: 10px;
+    }
+
+    .popup-report-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      letter-spacing: -0.1px;
+    }
+
+    .popup-report-btns {
+      display: flex;
+      gap: 5px;
+    }
+
+    .report-btn {
+      flex: 1;
+      padding: 7px 0;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1.5px solid rgba(164,29,53,0.15);
+      background: #fdf8f8;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+      font-family: var(--font-family);
+    }
+
+    .report-btn:hover { background: #f5f0f0; color: var(--text-primary); }
+    .report-btn.btn-free:hover  { border-color: #16a34a; color: #16a34a; background: #f0fdf4; }
+    .report-btn.btn-normal:hover{ border-color: #d97706; color: #d97706; background: #fffbeb; }
+    .report-btn.btn-crowded:hover { border-color: var(--crimson); color: var(--crimson); background: var(--crimson-light); }
+
+    .popup-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px;
+      background: var(--crimson-light);
+      color: var(--crimson);
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      transition: all 0.2s ease;
+      border: 1.5px solid rgba(164,29,53,0.2);
+      font-family: var(--font-family);
+    }
+
+    .popup-link:hover {
+      background: var(--crimson);
+      color: #ffffff;
+      border-color: var(--crimson);
+    }
+
+    /* Kakao CustomOverlay Wrapper positioning */
+    .kakao-overlay-wrapper {
+      position: absolute;
+      bottom: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      color: var(--text-primary);
+      border: 1.5px solid rgba(164,29,53,0.15);
+      border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(164,29,53,0.15), 0 2px 8px rgba(0,0,0,0.08);
+      width: 260px;
+      z-index: 100;
+    }
+
+    .kakao-overlay-wrapper::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-top: 8px solid #ffffff;
+    }
+
+    .kakao-overlay-close {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    .kakao-overlay-close:hover {
+      color: var(--crimson);
+    }
+
+    /* --- MOBILE COLLAPSIBLE DRAWER --- */
+    .mobile-drawer-trigger {
+      display: none;
+    }
+
+    /* --- SETTINGS MODAL --- */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+      opacity: 1;
+    }
+
+    .modal-container {
+      background: #ffffff;
+      border: 1.5px solid rgba(164,29,53,0.15);
+      border-radius: 16px;
+      width: 90%;
+      max-width: 460px;
+      box-shadow: 0 16px 40px rgba(164,29,53,0.15), 0 4px 12px rgba(0,0,0,0.1);
+      overflow: hidden;
+      transform: scale(0.9);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .modal-backdrop.active .modal-container {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: var(--crimson);
+    }
+
+    .modal-body {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .form-input {
+      background: #fdf8f8;
+      border: 1.5px solid rgba(164,29,53,0.15);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text-primary);
+      font-family: var(--font-family);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--crimson);
+      box-shadow: 0 0 0 3px rgba(164,29,53,0.1);
+    }
+
+    .help-box {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .help-box ol {
+      margin-left: 16px;
+      margin-top: 6px;
+    }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      font-family: var(--font-family);
+    }
+
+    .btn-secondary {
+      background: #f5f0f0;
+      color: var(--text-secondary);
+      border: 1.5px solid rgba(164,29,53,0.15);
+    }
+
+    .btn-secondary:hover {
+      background: #ede8e8;
+      color: var(--crimson);
+      border-color: var(--crimson);
+    }
+
+    .btn-primary {
+      background: var(--crimson);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--crimson-dark);
+      box-shadow: 0 0 12px rgba(164,29,53,0.35);
+    }
+
+    /* --- ANIMATIONS --- */
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    /* ─── PLACE EDITOR MODAL ─────────────────────────────── */
+    .editor-modal-container {
+      background: #ffffff;
+      border: 1.5px solid rgba(164,29,53,0.15);
+      border-radius: 16px;
+      width: 94%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 16px 40px rgba(164,29,53,0.15), 0 4px 12px rgba(0,0,0,0.1);
+      transform: scale(0.9);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .modal-backdrop.active .editor-modal-container { transform: scale(1); }
+
+    .editor-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--crimson);
+      margin: 16px 0 8px;
+    }
+
+    .form-row { display: flex; gap: 10px; }
+    .form-row .form-group { flex: 1; }
+
+    .form-select {
+      background: #fdf8f8;
+      border: 1.5px solid rgba(164,29,53,0.15);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text-primary);
+      font-family: var(--font-family);
+      font-size: 14px;
+      outline: none;
+      width: 100%;
+      cursor: pointer;
+    }
+    .form-select:focus { border-color: var(--crimson); box-shadow: 0 0 0 3px rgba(164,29,53,0.1); }
+
+    .form-textarea {
+      background: #fdf8f8;
+      border: 1.5px solid rgba(164,29,53,0.15);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text-primary);
+      font-family: var(--font-family);
+      font-size: 13px;
+      outline: none;
+      width: 100%;
+      resize: vertical;
+      min-height: 72px;
+      line-height: 1.5;
+    }
+    .form-textarea:focus { border-color: var(--crimson); box-shadow: 0 0 0 3px rgba(164,29,53,0.1); }
+
+    /* Location picker box */
+    .location-picker-box {
+      background: #fdf8f8;
+      border: 1.5px dashed rgba(164,29,53,0.3);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .location-picker-box:hover {
+      background: var(--crimson-light);
+      border-color: var(--crimson);
+    }
+    .location-picker-box.has-location {
+      border-style: solid;
+      border-color: rgba(22,163,74,0.4);
+      background: #f0fdf4;
+    }
+    .location-picker-icon {
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .location-picker-text { flex: 1; }
+    .location-picker-text strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+    .location-picker-text span {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-family: monospace;
+    }
+
+    /* Banner shown on map when picking location */
+    .map-pick-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--crimson);
+      color: #fff;
+      padding: 9px 20px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: var(--font-family);
+      box-shadow: 0 4px 16px rgba(164,29,53,0.4);
+      z-index: 2000;
+      display: none;
+      white-space: nowrap;
+      pointer-events: none;
+      animation: bannerPop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .map-pick-banner.active { display: flex; align-items: center; gap: 8px; }
+    @keyframes bannerPop {
+      from { transform: translateX(-50%) scale(0.8); opacity: 0; }
+      to   { transform: translateX(-50%) scale(1);   opacity: 1; }
+    }
+    .map-area.pick-mode { cursor: crosshair !important; }
+    .map-area.pick-mode #map { cursor: crosshair !important; }
+
+    /* Add button in header */
+    .add-place-btn {
+      background: rgba(255,255,255,0.22);
+      border: 1.5px solid rgba(255,255,255,0.6);
+      color: #ffffff;
+      padding: 7px 14px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      font-family: var(--font-family);
+    }
+    .add-place-btn:hover {
+      background: #ffffff;
+      color: var(--crimson);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    /* Card action buttons (edit / delete) */
+    .card-actions {
+      display: flex;
+      gap: 4px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(164,29,53,0.08);
+    }
+    .card-action-btn {
+      flex: 1;
+      padding: 5px 0;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1.5px solid rgba(164,29,53,0.15);
+      background: #fdf8f8;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--font-family);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .card-action-btn.edit-btn:hover { border-color: #2c6fad; color: #2c6fad; background: rgba(44,111,173,0.07); }
+    .card-action-btn.delete-btn:hover { border-color: var(--crimson); color: var(--crimson); background: var(--crimson-light); }
+
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a1a1a;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--font-family);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+      z-index: 99999;
+      opacity: 0;
+      transition: all 0.3s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* --- MOBILE RESPONSIVE DRAWER LAYOUT (< 768px) --- */
+    @media (max-width: 768px) {
+      header {
+        padding: 10px 16px;
+      }
+
+      h1 {
+        font-size: 16px;
+      }
+
+      .filter-btn {
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+
+      .sidebar {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 50vh;
+        border-right: none;
+        border-top: 1px solid var(--border-light);
+        transform: translateY(100%);
+        transition: transform 0.3s cubic-bezier(0.1, 0.76, 0.55, 0.94);
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+        border-radius: 16px 16px 0 0;
+      }
+
+      .sidebar.mobile-active {
+        transform: translateY(0);
+      }
+
+      /* Mobile Drawer Drag Handle */
+      .sidebar::before {
+        content: '';
+        display: block;
+        width: 40px;
+        height: 4px;
+        background: rgba(164,29,53,0.2);
+        border-radius: 2px;
+        margin: 8px auto 0 auto;
+        flex-shrink: 0;
+      }
+
+      .sidebar-header {
+        padding: 10px 16px;
+      }
+
+      .place-list {
+        padding: 12px;
+      }
+
+      .place-card {
+        padding: 12px;
+      }
+
+      /* Mobile FAB (Floating Action Button) to toggle place list */
+      .mobile-drawer-trigger {
+        display: flex;
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        background: var(--crimson);
+        color: #ffffff;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 30px;
+        font-size: 13px;
+        font-weight: 700;
+        box-shadow: 0 6px 18px rgba(164,29,53,0.4);
+        align-items: center;
+        gap: 6px;
+        z-index: 1001;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .mobile-drawer-trigger:active {
+        transform: scale(0.95);
+      }
+
+      .mobile-drawer-trigger .icon {
+        width: 16px;
+        height: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-left">
+      <span class="logo-tiger">🐯</span>
+      <h1>고대 혼밥/카공 맵</h1>
+    </div>
+    
+    <div class="header-center">
+      <button class="filter-btn active" data-filter="all">🌐 모두보기</button>
+      <button class="filter-btn" data-filter="honbab">🍽️ 혼밥</button>
+      <button class="filter-btn" data-filter="kagong">☕ 카공</button>
+    </div>
+    
+    <div class="header-right">
+      <button class="add-place-btn" id="open-editor-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+        </svg>
+        장소 등록
+      </button>
+      <button class="icon-btn" id="open-settings-btn" title="지도 API 설정">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENT CONTAINER -->
+  <div class="app-container">
+    
+    <!-- SIDEBAR / DRAWER -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="search-wrapper">
+          <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input type="text" class="search-input" id="search-input" placeholder="장소명, 특징 또는 해시태그 검색...">
+        </div>
+        
+        <div class="tags-section">
+          <div class="tags-section-header">
+            <span class="tags-section-title">🏷️ 특징 태그 필터</span>
+            <div class="tags-section-actions">
+              <button class="tags-action-btn-link" id="tags-reset-btn" style="display: none;">초기화</button>
+              <button class="tags-action-btn-link" id="tags-toggle-btn">펼치기 ▾</button>
+            </div>
+          </div>
+          <div class="tags-container collapsed" id="tags-container">
+            <!-- Tag chips loaded dynamically -->
+          </div>
+        </div>
+      </div>
+      
+      <div class="place-list" id="place-list">
+        <!-- Place cards loaded dynamically -->
+      </div>
+    </div>
+    
+    <!-- MAP AREA -->
+    <div class="map-area" id="map-area">
+      <div id="map"></div>
+
+      <!-- Location pick mode banner -->
+      <div class="map-pick-banner" id="pick-banner">
+        <span>📍</span> 지도를 클릭해서 위치를 선택하세요
+      </div>
+      
+      <!-- Mobile Floating Drawer Toggle Button -->
+      <div class="mobile-drawer-trigger" id="mobile-toggle">
+        <svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <span>목록 보기</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- API KEY SETTINGS MODAL -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal-container">
+      <div class="modal-header">
+        <span class="modal-title">⚙️ 지도 설정</span>
+        <button class="modal-close" id="close-settings-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="kakao-key-input">카카오 JavaScript API Key</label>
+          <input type="password" class="form-input" id="kakao-key-input" placeholder="JS API 키를 입력해주세요.">
+        </div>
+        <div class="help-box">
+          <strong>🔑 카카오맵 API 키 발급 및 도메인 등록 방법</strong>
+          <ol>
+            <li><a href="https://developers.kakao.com/" target="_blank" style="color:var(--crimson);">Kakao Developers</a> 로그인</li>
+            <li>[내 애플리케이션] ➔ [애플리케이션 추가하기]</li>
+            <li>앱 생성 후 ➔ [플랫폼] ➔ [Web 플랫폼 등록]</li>
+            <li>사이트 도메인: <code style="background:#f5f0f0;padding:2px 5px;border-radius:4px;font-size:10px;">http://localhost</code> 및 <code style="background:#f5f0f0;padding:2px 5px;border-radius:4px;font-size:10px;">https://&lt;내깃허브ID&gt;.github.io</code></li>
+            <li>[앱 키] 메뉴에서 <strong>JavaScript 키</strong> 복사 후 입력</li>
+          </ol>
+          <div style="margin-top:8px;color:#d97706;font-size:11px;">⚠️ 키가 없으면 Leaflet 데모 지도로 작동합니다.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="clear-key-btn">키 삭제</button>
+        <button class="btn btn-primary" id="save-key-btn">저장 및 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLACE EDITOR MODAL -->
+  <div class="modal-backdrop" id="editor-modal">
+    <div class="editor-modal-container">
+      <div class="modal-header">
+        <span class="modal-title" id="editor-modal-title">📍 장소 등록</span>
+        <button class="modal-close" id="close-editor-btn">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <!-- Location picker -->
+        <p class="editor-section-title">위치 선택</p>
+        <div class="location-picker-box" id="location-picker-box">
+          <span class="location-picker-icon">🗺️</span>
+          <div class="location-picker-text">
+            <strong id="location-picker-label">지도를 클릭해서 위치 선택</strong>
+            <span id="location-picker-coords">버튼을 클릭하면 지도 선택 모드가 활성화됩니다</span>
+          </div>
+        </div>
+        <input type="hidden" id="editor-lat">
+        <input type="hidden" id="editor-lng">
+
+        <!-- Basic info -->
+        <p class="editor-section-title">기본 정보</p>
+        <div class="form-row">
+          <div class="form-group" style="flex:2">
+            <label class="form-label">장소명 *</label>
+            <input class="form-input" id="editor-name" placeholder="예: 고래돈까스">
+          </div>
+          <div class="form-group" style="flex:1">
+            <label class="form-label">카테고리 *</label>
+            <select class="form-select" id="editor-category">
+              <option value="혼밥">🍽️ 혼밥</option>
+              <option value="카공">☕ 카공</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">장소 설명</label>
+          <textarea class="form-textarea" id="editor-description" placeholder="메뉴, 가격, 분위기 등 간략하게 소개해 주세요."></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label class="form-label">태그 설정</label>
+          <div class="tag-editor-wrapper">
+            <div class="tag-editor-chips" id="editor-chips-container">
+              <!-- Active tag chips with remove 'x' will go here -->
+            </div>
+            <div class="tag-editor-input-row">
+              <input type="text" class="tag-editor-input" id="editor-tag-input" placeholder="새 태그 입력 후 Enter 또는 쉼표">
+              <button type="button" class="btn btn-primary tag-add-btn" id="editor-tag-add-btn">추가</button>
+            </div>
+            <div class="tag-suggestions-title">💡 자주 쓰이는 태그 (클릭해서 즉시 추가)</div>
+            <div class="tag-suggestions-container" id="editor-suggestions-container">
+              <!-- Suggested tag chips go here -->
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label class="form-label">네이버 지도 URL (선택)</label>
+          <input class="form-input" id="editor-naver" placeholder="https://map.naver.com/...">
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button class="btn btn-secondary" id="editor-delete-btn" style="display:none;">🗑 삭제</button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button class="btn btn-secondary" id="cancel-editor-btn">취소</button>
+          <button class="btn btn-primary" id="save-editor-btn">💾 저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Leaflet JS (Required for fallback map) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- APP JAVASCRIPT -->
+  <script>
+    // ================= DATA DEFINITION =================
+    // 7 real KU Anam Campus area spots – updated June 2026
+    const INITIAL_PLACES = [
+      {
+        id: 1,
+        name: "고래돈까스",
+        category: "혼밥",
+        lat: 37.5859,
+        lng: 127.0297,
+        description: "안암역 2번 출구에서 도보 2분 거리의 돈까스 전문점. 두툼한 수제 돈까스에 공기밥·우동이 함께 제공되며 1인 테이블이 마련돼 혼밥하기 최적입니다. (2026년 6월 기준 점심 특선 8,000원)",
+        tags: ["1인석있음", "가성비", "돈까스", "안암역2번출구"],
+        naver_map: "https://map.naver.com/v5/search/%EA%B3%A0%EB%9E%98%EB%8F%88%EA%B9%8C%EC%8A%A4%20%EC%95%88%EC%95%94"
+      },
+      {
+        id: 2,
+        name: "정만빙수",
+        category: "혼밥",
+        lat: 37.5864,
+        lng: 127.0309,
+        description: "안암역 3번 출구 인근 골목의 빙수·컵빙 전문점. 국내산 팥·과일을 얹은 컵빙수가 5,000원대로 혼자도 부담 없이 즐길 수 있습니다. 여름 시즌(6~8월) 줄 서는 맛집. (2026년 6월 영업 확인)",
+        tags: ["가성비", "디저트", "빙수", "안암역3번출구"],
+        naver_map: "https://map.naver.com/v5/search/%EC%A0%95%EB%A7%8C%EB%B9%99%EC%88%98%20%EC%95%88%EC%95%94"
+      },
+      {
+        id: 3,
+        name: "더피터커피",
+        category: "카공",
+        lat: 37.5882,
+        lng: 127.0283,
+        description: "정경대 후문 바로 앞 2층 카페. 자리마다 개별 콘센트가 설치돼 있고 와이파이 속도가 빠릅니다. 아메리카노 3,500원. 오전 8시~밤 11시 영업. (2026년 6월 기준)",
+        tags: ["콘센트있음", "조용함", "정경대후문", "와이파이빠름"],
+        naver_map: "https://map.naver.com/v5/search/%EB%8D%94%ED%94%BC%ED%84%B0%EC%BB%A4%ED%94%BC%20%EC%95%88%EC%95%94"
+      },
+      {
+        id: 4,
+        name: "마마스키친",
+        category: "혼밥",
+        lat: 37.5855,
+        lng: 127.0278,
+        description: "참살이길 입구의 한식 백반 식당. 제육볶음·된장찌개 등 정식 메뉴가 7,000원대. 이른 점심 시간(11:30~12:30)에는 혼밥족을 위한 1인석 칸막이가 제공됩니다. (2026년 6월 기준)",
+        tags: ["한식백반", "1인칸막이", "점심특선", "참살이길"],
+        naver_map: "https://map.naver.com/v5/search/%EB%A7%88%EB%A7%88%EC%8A%A4%ED%82%A4%EC%B9%9C%20%EC%95%88%EC%95%94"
+      },
+      {
+        id: 5,
+        name: "카페 온",
+        category: "카공",
+        lat: 37.5871,
+        lng: 127.0318,
+        description: "제기동 골목 위치한 독립 카페. 2층 창가 자리가 조용하고 자연광이 좋아 장시간 노트북 작업에 인기입니다. 모든 좌석 콘센트 완비, 아메리카노 3,800원. (2026년 6월 기준)",
+        tags: ["감성카페", "콘센트있음", "창가석", "제기동"],
+        naver_map: "https://map.naver.com/v5/search/%EC%B9%B4%ED%8E%98%EC%98%A8%20%EC%A0%9C%EA%B8%B0%EB%8F%99"
+      },
+      {
+        id: 6,
+        name: "스터디위드미 안암점",
+        category: "카공",
+        lat: 37.5862,
+        lng: 127.0283,
+        description: "안암역 4번 출구 인근 프리미엄 독서실형 카페. 1인 개별 칸막이 좌석, 무료 음료 1잔 제공, 시간제(2시간 3,000원) 운영. 고려대 학기 중 시험 기간에 가장 붐비는 스팟. (2026년 6월 기준)",
+        tags: ["독서실형", "집중학습", "시간제", "안암역4번출구"],
+        naver_map: "https://map.naver.com/v5/search/%EC%8A%A4%ED%84%B0%EB%94%94%EC%9C%84%EB%93%9C%EB%AF%B8%20%EC%95%88%EC%95%94"
+      },
+      {
+        id: 7,
+        name: "육칠팔 돼지구이",
+        category: "혼밥",
+        lat: 37.5848,
+        lng: 127.0301,
+        description: "안암역 근처의 1인 삼겹살 전문점. 1인용 미니 화로 제공으로 혼자 고기 구워 먹기 좋습니다. 삼겹살 1인분(150g) 9,000원, 평일 점심 할인 있음. (2026년 6월 기준 운영 중)",
+        tags: ["1인삼겹살", "혼밥성지", "고기집", "안암역"],
+        naver_map: "https://map.naver.com/v5/search/%EC%9C%A1%EC%B9%A0%ED%8C%94%20%EC%95%88%EC%95%94"
+      }
+    ];
+
+    // Center coordinates: KU Central Plaza
+    const KU_CENTER = { lat: 37.5888, lng: 127.0327 };
+
+    // ================= STATE MANAGEMENT =================
+    // Persistent user data structure
+    function loadUserData() {
+      try {
+        return JSON.parse(localStorage.getItem("ku_user_data")) || { customPlaces: [], editedPlaces: {}, deletedIds: [] };
+      } catch(e) { return { customPlaces: [], editedPlaces: {}, deletedIds: [] }; }
+    }
+    function saveUserData() {
+      localStorage.setItem("ku_user_data", JSON.stringify(state.userData));
+    }
+
+    // Build the merged places array from INITIAL + user edits/adds/deletes
+    function rebuildPlaces() {
+      const { customPlaces, editedPlaces, deletedIds } = state.userData;
+      const base = INITIAL_PLACES
+        .filter(p => !deletedIds.includes(p.id))
+        .map(p => editedPlaces[p.id] ? { ...p, ...editedPlaces[p.id] } : p);
+      state.places = [...base, ...customPlaces];
+    }
+
+    const userData = loadUserData();
+    let state = {
+      places: [],
+      filterCategory: "all",
+      searchQuery: "",
+      selectedTags: new Set(),
+      selectedPlaceId: null,
+      kakaoApiKey: localStorage.getItem("kakao_map_key") || "",
+      crowdReports: JSON.parse(localStorage.getItem("ku_crowd_reports")) || {},
+      userData,          // { customPlaces[], editedPlaces{}, deletedIds[] }
+      pickModeActive: false,
+      editingPlaceId: null,   // null = adding new; id = editing existing
+      draftMarker: null,      // temporary marker shown when picking location
+      editingTags: []         // array tracking current tags during add/edit place
+    };
+    rebuildPlaces();
+
+    // ================= DOM ELEMENTS =================
+    const elements = {
+      filterBtns: document.querySelectorAll(".filter-btn"),
+      searchInput: document.getElementById("search-input"),
+      tagsContainer: document.getElementById("tags-container"),
+      placeList: document.getElementById("place-list"),
+      sidebar: document.getElementById("sidebar"),
+      mobileToggle: document.getElementById("mobile-toggle"),
+      openSettingsBtn: document.getElementById("open-settings-btn"),
+      closeSettingsBtn: document.getElementById("close-settings-btn"),
+      settingsModal: document.getElementById("settings-modal"),
+      kakaoKeyInput: document.getElementById("kakao-key-input"),
+      saveKeyBtn: document.getElementById("save-key-btn"),
+      clearKeyBtn: document.getElementById("clear-key-btn"),
+      // Editor
+      openEditorBtn: document.getElementById("open-editor-btn"),
+      closeEditorBtn: document.getElementById("close-editor-btn"),
+      cancelEditorBtn: document.getElementById("cancel-editor-btn"),
+      saveEditorBtn: document.getElementById("save-editor-btn"),
+      editorDeleteBtn: document.getElementById("editor-delete-btn"),
+      editorModal: document.getElementById("editor-modal"),
+      editorModalTitle: document.getElementById("editor-modal-title"),
+      locationPickerBox: document.getElementById("location-picker-box"),
+      locationPickerLabel: document.getElementById("location-picker-label"),
+      locationPickerCoords: document.getElementById("location-picker-coords"),
+      editorLat: document.getElementById("editor-lat"),
+      editorLng: document.getElementById("editor-lng"),
+      editorName: document.getElementById("editor-name"),
+      editorCategory: document.getElementById("editor-category"),
+      editorDescription: document.getElementById("editor-description"),
+      editorTagInput: document.getElementById("editor-tag-input"),
+      editorTagAddBtn: document.getElementById("editor-tag-add-btn"),
+      editorNaver: document.getElementById("editor-naver"),
+      mapArea: document.getElementById("map-area"),
+      pickBanner: document.getElementById("pick-banner"),
+      toast: document.getElementById("toast"),
+    };
+
+    // ================= MAP ENGINE WRAPPER =================
+    let mapInstance = null;
+    let mapMarkers = [];
+    let kakaoActiveOverlay = null;
+
+    // Load either Leaflet (default) or Kakao Maps
+    function initMapSystem() {
+      if (state.kakaoApiKey) {
+        loadKakaoMapScript();
+      } else {
+        initLeafletMap();
+      }
+    }
+
+    // --- LEAFLET MAP IMPLEMENTATION ---
+    function initLeafletMap() {
+      // Clear previous map if any
+      if (mapInstance && typeof mapInstance.remove === 'function') {
+        mapInstance.remove();
+      }
+      mapMarkers = [];
+
+      // Create Leaflet Map centered at KU
+      mapInstance = L.map('map', {
+        zoomControl: false,
+        attributionControl: false
+      }).setView([KU_CENTER.lat, KU_CENTER.lng], 16);
+
+      // CartoDB Voyager tile layer – clean light style matching KU White theme
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        maxZoom: 20
+      }).addTo(mapInstance);
+
+      // Add Zoom control at bottom right
+      L.control.zoom({ position: 'bottomright' }).addTo(mapInstance);
+
+      updateMapMarkers();
+      attachPickListener();
+    }
+
+    // --- KAKAO MAP DYNAMIC SCRIPT LOADER ---
+    function loadKakaoMapScript() {
+      const scriptId = "kakao-map-sdk";
+      let script = document.getElementById(scriptId);
+      
+      // If script is already there, recreate map
+      if (script) {
+        script.remove();
+      }
+
+      script = document.createElement("script");
+      script.id = scriptId;
+      script.type = "text/javascript";
+      script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${state.kakaoApiKey}&libraries=services&autoload=false`;
+      
+      script.onload = () => {
+        kakao.maps.load(() => {
+          initKakaoMap();
+        });
+      };
+      
+      script.onerror = () => {
+        alert("카카오맵 로드 중 오류가 발생했습니다. API 키나 도메인 등록 설정을 확인해 주세요. 데모 지도로 전환합니다.");
+        state.kakaoApiKey = "";
+        localStorage.removeItem("kakao_map_key");
+        initLeafletMap();
+      };
+
+      document.head.appendChild(script);
+    }
+
+    // --- KAKAO MAP IMPLEMENTATION ---
+    function initKakaoMap() {
+      // Clear leaflet instance if it existed
+      if (mapInstance && typeof mapInstance.remove === 'function') {
+        const mapDiv = document.getElementById("map");
+        mapDiv.innerHTML = ""; // Clear Leaflet remnants
+        mapInstance = null;
+      }
+      mapMarkers = [];
+
+      const container = document.getElementById('map');
+      const options = {
+        center: new kakao.maps.LatLng(KU_CENTER.lat, KU_CENTER.lng),
+        level: 3
+      };
+
+      mapInstance = new kakao.maps.Map(container, options);
+      
+      // Zoom controls in Kakao
+      const zoomControl = new kakao.maps.ZoomControl();
+      mapInstance.addControl(zoomControl, kakao.maps.ControlPosition.BOTTOMRIGHT);
+
+      updateMapMarkers();
+      attachPickListener();
+    }
+
+    // --- MARKER UPDATE ROUTINE ---
+    function updateMapMarkers() {
+      // Clear existing markers
+      if (state.kakaoApiKey && typeof kakao !== 'undefined') {
+        // Kakao Map cleanup
+        mapMarkers.forEach(m => m.setMap(null));
+        mapMarkers = [];
+        if (kakaoActiveOverlay) {
+          kakaoActiveOverlay.setMap(null);
+          kakaoActiveOverlay = null;
+        }
+      } else {
+        // Leaflet cleanup
+        mapMarkers.forEach(m => m.remove());
+        mapMarkers = [];
+      }
+
+      // Filtered list of places
+      const filtered = getFilteredPlaces();
+
+      filtered.forEach(place => {
+        const report = getPlaceStatus(place.id);
+        const statusDetails = getStatusDetails(report.status, report.timestamp);
+        
+        const popupContent = `
+          <div class="popup-card">
+            <div class="popup-title">🐯 ${place.name}</div>
+            <div class="popup-category">${place.category}</div>
+            <div class="status-badge ${statusDetails.class}" data-place-id="${place.id}" style="margin-bottom: 8px;">
+              <span class="status-dot"></span>
+              <span>${statusDetails.label}</span>
+            </div>
+            <div class="popup-desc">${place.description}</div>
+            <div class="popup-tags">${place.tags.map(t => '#' + t).join(' ')}</div>
+            
+            <div class="popup-report-box">
+              <div class="popup-report-title">⚡ 실시간 혼잡도 제보</div>
+              <div class="popup-report-btns">
+                <button class="report-btn btn-free" onclick="reportCrowdStatus(${place.id}, 'free')">🟢 여유</button>
+                <button class="report-btn btn-normal" onclick="reportCrowdStatus(${place.id}, 'normal')">🟡 보통</button>
+                <button class="report-btn btn-crowded" onclick="reportCrowdStatus(${place.id}, 'crowded')">🔴 혼잡</button>
+              </div>
+            </div>
+
+            <a class="popup-link" href="${place.naver_map}" target="_blank">
+              <span>네이버 지도 길찾기</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </a>
+          </div>
+        `;
+
+        if (state.kakaoApiKey && typeof kakao !== 'undefined') {
+          // --- Kakao Marker ---
+          const markerPosition = new kakao.maps.LatLng(place.lat, place.lng);
+          
+          // Marker Icon selection based on category
+          const markerImageSrc = place.category === "혼밥" 
+            ? "https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/marker_red.png"
+            : "https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/marker_blue.png";
+          
+          const imageSize = new kakao.maps.Size(26, 30);
+          const markerImage = new kakao.maps.MarkerImage(markerImageSrc, imageSize);
+
+          const marker = new kakao.maps.Marker({
+            position: markerPosition,
+            image: markerImage,
+            title: place.name
+          });
+
+          marker.setMap(mapInstance);
+          mapMarkers.push(marker);
+
+          // Custom overlay element for Kakao Map
+          const overlayNode = document.createElement("div");
+          overlayNode.className = "kakao-overlay-wrapper";
+          
+          const closeBtn = document.createElement("div");
+          closeBtn.className = "kakao-overlay-close";
+          closeBtn.innerHTML = "✕";
+          closeBtn.onclick = (e) => {
+            e.stopPropagation();
+            overlay.setMap(null);
+            kakaoActiveOverlay = null;
+          };
+          overlayNode.appendChild(closeBtn);
+
+          const innerCard = document.createElement("div");
+          innerCard.innerHTML = popupContent;
+          overlayNode.appendChild(innerCard);
+
+          const overlay = new kakao.maps.CustomOverlay({
+            content: overlayNode,
+            position: marker.getPosition(),
+            xAnchor: 0.5,
+            yAnchor: 1.15
+          });
+
+          // Clicking marker opens overlay and pans
+          kakao.maps.event.addListener(marker, 'click', () => {
+            if (kakaoActiveOverlay) {
+              kakaoActiveOverlay.setMap(null);
+            }
+            overlay.setMap(mapInstance);
+            kakaoActiveOverlay = overlay;
+            mapInstance.panTo(markerPosition);
+            
+            // Mark card active in UI
+            selectPlaceCard(place.id);
+          });
+
+          // Map Click closes overlay
+          kakao.maps.event.addListener(mapInstance, 'click', () => {
+            if (kakaoActiveOverlay) {
+              kakaoActiveOverlay.setMap(null);
+              kakaoActiveOverlay = null;
+            }
+          });
+
+        } else {
+          // --- Leaflet Circle Marker ---
+          const color = place.category === "혼밥" ? varColor("--accent-honbab") : varColor("--accent-kagong");
+          
+          const marker = L.circleMarker([place.lat, place.lng], {
+            radius: 10,
+            fillColor: color,
+            color: "#ffffff",
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.9
+          }).addTo(mapInstance);
+
+          marker.bindPopup(popupContent, {
+            maxWidth: 250,
+            className: 'custom-leaflet-popup'
+          });
+
+          marker.on('click', (e) => {
+            mapInstance.setView(e.target.getLatLng(), 17, { animate: true });
+            selectPlaceCard(place.id);
+          });
+
+          mapMarkers.push(marker);
+        }
+      });
+    }
+
+    // Helper to get CSS Variable colors in JS
+    function varColor(varName) {
+      return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+    }
+
+    // Focuses map on a place when selected from list
+    function focusOnPlace(placeId) {
+      const place = state.places.find(p => p.id === placeId);
+      if (!place) return;
+
+      state.selectedPlaceId = placeId;
+      renderPlaceCards();
+
+      if (state.kakaoApiKey && typeof kakao !== 'undefined') {
+        const markerPosition = new kakao.maps.LatLng(place.lat, place.lng);
+        mapInstance.panTo(markerPosition);
+        
+        // Find corresponding marker index and trigger click
+        const index = getFilteredPlaces().findIndex(p => p.id === placeId);
+        if (index !== -1 && mapMarkers[index]) {
+          kakao.maps.event.trigger(mapMarkers[index], 'click');
+        }
+      } else {
+        const index = getFilteredPlaces().findIndex(p => p.id === placeId);
+        if (index !== -1 && mapMarkers[index]) {
+          mapInstance.setView([place.lat, place.lng], 17, { animate: true });
+          mapMarkers[index].openPopup();
+        }
+      }
+
+      // Close mobile drawer on item selection to let user see the map
+      if (window.innerWidth < 768) {
+        elements.sidebar.classList.remove("mobile-active");
+      }
+    }
+
+    // Helper to select place card in DOM
+    function selectPlaceCard(placeId) {
+      state.selectedPlaceId = placeId;
+      document.querySelectorAll(".place-card").forEach(card => {
+        card.classList.remove("active");
+        if (parseInt(card.dataset.id) === placeId) {
+          card.classList.add("active");
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+    }
+
+    // ================= STATE GETTERS / FILTER LOGIC =================
+    function getFilteredPlaces() {
+      return state.places.filter(place => {
+        // Category Filter
+        if (state.filterCategory !== "all" && place.category !== (state.filterCategory === "honbab" ? "혼밥" : "카공")) {
+          return false;
+        }
+
+        // Search Query (name, description, tags)
+        if (state.searchQuery) {
+          const query = state.searchQuery.toLowerCase();
+          const matchesName = place.name.toLowerCase().includes(query);
+          const matchesDesc = place.description.toLowerCase().includes(query);
+          const matchesTags = place.tags.some(tag => tag.toLowerCase().includes(query));
+          if (!matchesName && !matchesDesc && !matchesTags) {
+            return false;
+          }
+        }
+
+        // Tag Chips filter
+        if (state.selectedTags.size > 0) {
+          for (let tag of state.selectedTags) {
+            if (!place.tags.includes(tag)) return false;
+          }
+        }
+
+        return true;
+      });
+    }
+
+    // Extracts all unique tags with count from currently active categories
+    function getUniqueTags() {
+      const activeCategoryText = state.filterCategory === "all" ? null : (state.filterCategory === "honbab" ? "혼밥" : "카공");
+      const tagCounts = {};
+      
+      state.places.forEach(p => {
+        if (!activeCategoryText || p.category === activeCategoryText) {
+          (p.tags || []).forEach(t => {
+            tagCounts[t] = (tagCounts[t] || 0) + 1;
+          });
+        }
+      });
+      
+      // Sort tags by frequency (highest first)
+      return Object.entries(tagCounts)
+        .map(([tag, count]) => ({ tag, count }))
+        .sort((a, b) => b.count - a.count);
+    }
+
+    function getPlaceStatus(placeId) {
+      const report = state.crowdReports[placeId];
+      if (!report) {
+        return { status: "none", timestamp: null };
+      }
+      if (typeof report === 'string') {
+        return { status: report, timestamp: null };
+      }
+      return report;
+    }
+
+    function formatTimeDifference(timestampStr) {
+      if (!timestampStr) return "";
+      const reportTime = new Date(timestampStr);
+      const now = new Date();
+      const diffMs = now - reportTime;
+      const diffSeconds = Math.floor(diffMs / 1000);
+      
+      if (diffSeconds < 60) {
+        return "방금 전";
+      }
+      const diffMinutes = Math.floor(diffSeconds / 60);
+      if (diffMinutes < 60) {
+        return `${diffMinutes}분 전`;
+      }
+      const diffHours = Math.floor(diffMinutes / 60);
+      if (diffHours < 24) {
+        return `${diffHours}시간 전`;
+      }
+      const diffDays = Math.floor(diffHours / 24);
+      return `${diffDays}일 전`;
+    }
+
+    function getStatusDetails(status, timestamp) {
+      const statusText = status === "free" ? "여유 🟢" : (status === "normal" ? "보통 🟡" : (status === "crowded" ? "혼잡 🔴" : "제보 없음 ⚪"));
+      const timeStr = timestamp ? ` (${formatTimeDifference(timestamp)} 제보)` : "";
+      
+      return {
+        label: `현재 상태: ${statusText}${timeStr}`,
+        shortLabel: statusText,
+        class: status === "free" ? "status-free" : (status === "normal" ? "status-normal" : (status === "crowded" ? "status-crowded" : "status-none"))
+      };
+    }
+
+    // ================= MUTATIONS & UI RENDERING =================
+    
+    // Renders the list of places in the sidebar
+    function renderPlaceCards() {
+      const filtered = getFilteredPlaces();
+      elements.placeList.innerHTML = "";
+
+      if (filtered.length === 0) {
+        elements.placeList.innerHTML = `
+          <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary);">
+            <div style="font-size: 24px; margin-bottom: 8px;">🔍</div>
+            <p style="font-size: 13px;">검색 조건에 맞는 장소가 없습니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(place => {
+        const report = getPlaceStatus(place.id);
+        const statusDetails = getStatusDetails(report.status, report.timestamp);
+        const isActive = state.selectedPlaceId === place.id;
+        const isCustom = typeof place.id === 'string' && place.id.startsWith('custom_');
+
+        const card = document.createElement("div");
+        card.className = `place-card ${isActive ? 'active' : ''}`;
+        card.dataset.id = place.id;
+        
+        card.innerHTML = `
+          <div class="card-header">
+            <span class="place-name">${place.name}</span>
+            <span class="place-badge ${place.category === '혼밥' ? 'honbab' : 'kagong'}">${place.category}</span>
+          </div>
+          <div class="place-desc">${place.description || ''}</div>
+          <div class="card-footer">
+            <div class="card-tags">
+              ${(place.tags || []).slice(0, 2).map(tag => `<span class="card-tag">#${tag}</span>`).join('')}
+            </div>
+            <div class="status-badge ${statusDetails.class}" data-place-id="${place.id}">
+              <span class="status-dot"></span>
+              <span>${statusDetails.label}</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="card-action-btn edit-btn" data-place-id="${place.id}">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              수정
+            </button>
+            <button class="card-action-btn delete-btn" data-place-id="${place.id}">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              ${isCustom ? '삭제' : '삭제'}
+            </button>
+          </div>
+        `;
+
+        card.addEventListener("click", (e) => {
+          if (e.target.closest('.card-action-btn')) return;
+          focusOnPlace(place.id);
+        });
+
+        card.querySelector('.edit-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openEditorForPlace(place.id);
+        });
+
+        card.querySelector('.delete-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          deletePlace(place.id);
+        });
+
+        elements.placeList.appendChild(card);
+      });
+    }
+
+    // Renders the tag filter chips
+    function renderTags() {
+      const tagsWithCount = getUniqueTags();
+      elements.tagsContainer.innerHTML = "";
+
+      // Show/Hide reset button
+      const resetBtn = document.getElementById("tags-reset-btn");
+      if (resetBtn) {
+        resetBtn.style.display = state.selectedTags.size > 0 ? "inline-block" : "none";
+      }
+
+      // Show/Hide toggle button based on total tags count
+      const toggleBtn = document.getElementById("tags-toggle-btn");
+      if (toggleBtn) {
+        if (tagsWithCount.length <= 4) {
+          toggleBtn.style.display = "none";
+          elements.tagsContainer.classList.remove("collapsed");
+        } else {
+          toggleBtn.style.display = "inline-block";
+        }
+      }
+
+      tagsWithCount.forEach(({ tag, count }) => {
+        const isSelected = state.selectedTags.has(tag);
+        const chip = document.createElement("span");
+        chip.className = `tag-chip ${isSelected ? 'selected' : ''}`;
+        chip.innerHTML = `#${tag} <span class="tag-count">${count}</span>`;
+        
+        chip.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (state.selectedTags.has(tag)) {
+            state.selectedTags.delete(tag);
+          } else {
+            state.selectedTags.add(tag);
+          }
+          renderTags();
+          renderPlaceCards();
+          updateMapMarkers();
+        });
+
+        elements.tagsContainer.appendChild(chip);
+      });
+    }
+
+    // Updates UI elements for a specific place's status dynamically
+    function updateUIStatusForPlace(placeId) {
+      const report = getPlaceStatus(placeId);
+      const statusDetails = getStatusDetails(report.status, report.timestamp);
+      
+      // 1. Update card badge in the list
+      const card = document.querySelector(`.place-card[data-id="${placeId}"]`);
+      if (card) {
+        const badge = card.querySelector(".status-badge");
+        if (badge) {
+          badge.className = `status-badge ${statusDetails.class}`;
+          badge.querySelector("span:not(.status-dot)").textContent = statusDetails.label;
+        }
+      }
+      
+      // 2. Update map popup badge
+      const popups = document.querySelectorAll(`.status-badge[data-place-id="${placeId}"]`);
+      popups.forEach(badge => {
+        badge.className = `status-badge ${statusDetails.class}`;
+        badge.querySelector("span:not(.status-dot)").textContent = statusDetails.label;
+      });
+    }
+
+    // Handles user reporting crowd status
+    window.reportCrowdStatus = function(placeId, status) {
+      state.crowdReports[placeId] = {
+        status: status,
+        timestamp: new Date().toISOString()
+      };
+      localStorage.setItem("ku_crowd_reports", JSON.stringify(state.crowdReports));
+      
+      // Update UI dynamically without closing/reloading markers
+      updateUIStatusForPlace(placeId);
+    };
+
+    // ================= PLACE EDITOR SYSTEM =================
+
+    let toastTimer = null;
+    function showToast(msg) {
+      elements.toast.textContent = msg;
+      elements.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => elements.toast.classList.remove('show'), 2400);
+    }
+
+    // Start or stop location-pick mode on the map
+    function setPickMode(active) {
+      state.pickModeActive = active;
+      elements.pickBanner.classList.toggle('active', active);
+      elements.mapArea.classList.toggle('pick-mode', active);
+    }
+
+    // Called when user clicks the map while pick-mode is active
+    function onMapPickLocation(lat, lng) {
+      // Remove previous draft marker
+      clearDraftMarker();
+
+      // Place draft marker
+      if (state.kakaoApiKey && typeof kakao !== 'undefined') {
+        const pos = new kakao.maps.LatLng(lat, lng);
+        state.draftMarker = new kakao.maps.Marker({ position: pos, map: mapInstance });
+      } else {
+        state.draftMarker = L.marker([lat, lng], {
+          icon: L.divIcon({
+            className: '',
+            html: '<div style="width:16px;height:16px;background:var(--crimson);border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px rgba(164,29,53,.5);"></div>',
+            iconAnchor: [8,8]
+          })
+        }).addTo(mapInstance);
+      }
+
+      // Update form
+      elements.editorLat.value = lat.toFixed(6);
+      elements.editorLng.value = lng.toFixed(6);
+      elements.locationPickerLabel.textContent = '위치가 선택되었습니다 ✓';
+      elements.locationPickerCoords.textContent = `위도 ${lat.toFixed(5)}, 경도 ${lng.toFixed(5)}`;
+      elements.locationPickerBox.classList.add('has-location');
+      elements.locationPickerBox.querySelector('.location-picker-icon').textContent = '✅';
+
+      // Re-open modal (it was minimised to show map)
+      elements.editorModal.classList.add('active');
+      setPickMode(false);
+    }
+
+    function clearDraftMarker() {
+      if (!state.draftMarker) return;
+      if (state.kakaoApiKey && typeof kakao !== 'undefined') {
+        state.draftMarker.setMap(null);
+      } else if (state.draftMarker.remove) {
+        state.draftMarker.remove();
+      }
+      state.draftMarker = null;
+    }
+
+    // Attach map click listener for location pick (called after map is ready)
+    function attachPickListener() {
+      if (state.kakaoApiKey && typeof kakao !== 'undefined') {
+        kakao.maps.event.addListener(mapInstance, 'click', (mouseEvent) => {
+          if (!state.pickModeActive) return;
+          const ll = mouseEvent.latLng;
+          onMapPickLocation(ll.getLat(), ll.getLng());
+        });
+      } else {
+        mapInstance.on('click', (e) => {
+          if (!state.pickModeActive) return;
+          onMapPickLocation(e.latlng.lat, e.latlng.lng);
+        });
+      }
+    }
+
+    // Open editor in ADD mode
+    function openEditorForNew() {
+      state.editingPlaceId = null;
+      clearDraftMarker();
+      elements.editorModalTitle.textContent = '📍 장소 등록';
+      elements.editorDeleteBtn.style.display = 'none';
+      // Reset fields
+      elements.editorName.value = '';
+      elements.editorCategory.value = '혼밥';
+      elements.editorDescription.value = '';
+      state.editingTags = [];
+      renderEditorTags();
+      elements.editorNaver.value = '';
+      elements.editorLat.value = '';
+      elements.editorLng.value = '';
+      elements.locationPickerLabel.textContent = '지도를 클릭해서 위치 선택';
+      elements.locationPickerCoords.textContent = '버튼을 클릭하면 지도 선택 모드가 활성화됩니다';
+      elements.locationPickerBox.classList.remove('has-location');
+      elements.locationPickerBox.querySelector('.location-picker-icon').textContent = '🗺️';
+      elements.editorModal.classList.add('active');
+    }
+
+    // Open editor in EDIT mode for an existing place
+    function openEditorForPlace(placeId) {
+      const place = state.places.find(p => String(p.id) === String(placeId));
+      if (!place) return;
+      state.editingPlaceId = placeId;
+      clearDraftMarker();
+
+      elements.editorModalTitle.textContent = '✏️ 장소 수정';
+      elements.editorDeleteBtn.style.display = 'block';
+      elements.editorName.value = place.name || '';
+      elements.editorCategory.value = place.category || '혼밥';
+      elements.editorDescription.value = place.description || '';
+      state.editingTags = [...(place.tags || [])];
+      renderEditorTags();
+      elements.editorNaver.value = place.naver_map || '';
+      elements.editorLat.value = place.lat || '';
+      elements.editorLng.value = place.lng || '';
+
+      if (place.lat && place.lng) {
+        elements.locationPickerLabel.textContent = '현재 위치 (클릭하여 변경)';
+        elements.locationPickerCoords.textContent = `위도 ${Number(place.lat).toFixed(5)}, 경도 ${Number(place.lng).toFixed(5)}`;
+        elements.locationPickerBox.classList.add('has-location');
+        elements.locationPickerBox.querySelector('.location-picker-icon').textContent = '✅';
+        // Show draft marker at existing location
+        onMapPickLocation(place.lat, place.lng);
+        elements.editorModal.classList.add('active'); // re-open after onMapPickLocation closes it
+      } else {
+        elements.locationPickerBox.classList.remove('has-location');
+        elements.locationPickerBox.querySelector('.location-picker-icon').textContent = '🗺️';
+        elements.editorModal.classList.add('active');
+      }
+    }
+
+    // Render the active tags and suggested tags in the Place Editor
+    function renderEditorTags() {
+      // 1. Render active tags
+      const chipsContainer = document.getElementById("editor-chips-container");
+      if (!chipsContainer) return;
+      chipsContainer.innerHTML = "";
+
+      if (state.editingTags.length === 0) {
+        chipsContainer.innerHTML = `<span style="font-size:11px; color:var(--text-secondary); line-height:24px;">등록된 태그가 없습니다. 아래에서 직접 입력하거나 추천 태그를 클릭해 보세요.</span>`;
+      } else {
+        state.editingTags.forEach((tag, idx) => {
+          const chip = document.createElement("span");
+          chip.className = "tag-editor-chip";
+          chip.innerHTML = `#${tag} <span class="tag-editor-chip-remove" data-index="${idx}">✕</span>`;
+          
+          chip.querySelector(".tag-editor-chip-remove").addEventListener("click", (e) => {
+            e.stopPropagation();
+            state.editingTags.splice(idx, 1);
+            renderEditorTags();
+          });
+          
+          chipsContainer.appendChild(chip);
+        });
+      }
+
+      // 2. Render suggestions
+      const suggestionsContainer = document.getElementById("editor-suggestions-container");
+      if (!suggestionsContainer) return;
+      suggestionsContainer.innerHTML = "";
+
+      // Gather all tags across all places in state.places
+      const allTags = new Set();
+      state.places.forEach(p => {
+        (p.tags || []).forEach(t => allTags.add(t));
+      });
+      // Also add some default tag suggestions in case there are none
+      const defaultSuggestions = ["가성비", "혼밥성지", "조용함", "콘센트있음", "1인석있음", "안암역", "참살이길", "제기동", "정경대후문", "디저트"];
+      defaultSuggestions.forEach(t => allTags.add(t));
+
+      // Exclude already added tags
+      const filteredSuggestions = Array.from(allTags)
+        .filter(t => !state.editingTags.includes(t))
+        .slice(0, 15); // Show top 15 suggestions
+
+      if (filteredSuggestions.length === 0) {
+        suggestionsContainer.innerHTML = `<span style="font-size:10px; color:var(--text-secondary);">추천할 태그가 없습니다.</span>`;
+      } else {
+        filteredSuggestions.forEach(tag => {
+          const sugChip = document.createElement("span");
+          sugChip.className = "tag-suggestion-chip";
+          sugChip.textContent = `+ #${tag}`;
+          sugChip.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (!state.editingTags.includes(tag)) {
+              state.editingTags.push(tag);
+              renderEditorTags();
+            }
+          });
+          suggestionsContainer.appendChild(sugChip);
+        });
+      }
+    }
+
+    // Handles adding a new tag from input field
+    function handleAddTagInput() {
+      const inputEl = elements.editorTagInput;
+      if (!inputEl) return;
+      
+      const val = inputEl.value.trim().replace(/#/g, ''); // strip any # characters
+      if (val) {
+        const tagsToAdd = val.split(/[,，\s]+/).map(t => t.trim()).filter(Boolean);
+        tagsToAdd.forEach(tag => {
+          if (!state.editingTags.includes(tag)) {
+            state.editingTags.push(tag);
+          }
+        });
+        inputEl.value = "";
+        renderEditorTags();
+      }
+    }
+
+    // Save the form data
+    function saveEditorForm() {
+      const name = elements.editorName.value.trim();
+      const lat  = parseFloat(elements.editorLat.value);
+      const lng  = parseFloat(elements.editorLng.value);
+
+      if (!name) { showToast('⚠️ 장소명을 입력해 주세요.'); return; }
+      if (isNaN(lat) || isNaN(lng)) { showToast('⚠️ 지도에서 위치를 선택해 주세요.'); return; }
+
+      const placeData = {
+        name,
+        category: elements.editorCategory.value,
+        description: elements.editorDescription.value.trim(),
+        tags: [...state.editingTags],
+        naver_map: elements.editorNaver.value.trim() ||
+          `https://map.naver.com/v5/search/${encodeURIComponent(name)}`,
+        lat,
+        lng
+      };
+
+      if (state.editingPlaceId === null) {
+        // --- ADD NEW ---
+        const newPlace = { ...placeData, id: 'custom_' + Date.now() };
+        state.userData.customPlaces.push(newPlace);
+        showToast(`✅ "${name}" 이(가) 등록되었습니다!`);
+      } else {
+        const id = state.editingPlaceId;
+        const isCustom = typeof id === 'string' && id.startsWith('custom_');
+        if (isCustom) {
+          // Update within customPlaces array
+          const idx = state.userData.customPlaces.findIndex(p => p.id === id);
+          if (idx !== -1) state.userData.customPlaces[idx] = { ...state.userData.customPlaces[idx], ...placeData };
+        } else {
+          // Override built-in place
+          state.userData.editedPlaces[id] = placeData;
+        }
+        showToast(`✅ "${name}" 이(가) 수정되었습니다!`);
+      }
+
+      saveUserData();
+      rebuildPlaces();
+      clearDraftMarker();
+      closeEditor();
+      renderTags();
+      renderPlaceCards();
+      updateMapMarkers();
+    }
+
+    // Delete a place
+    function deletePlace(placeId) {
+      const place = state.places.find(p => String(p.id) === String(placeId));
+      const name = place ? place.name : '장소';
+      if (!confirm(`"${name}"을(를) 삭제하시겠습니까?`)) return;
+
+      const isCustom = typeof placeId === 'string' && placeId.startsWith('custom_');
+      if (isCustom) {
+        state.userData.customPlaces = state.userData.customPlaces.filter(p => p.id !== placeId);
+        // Remove any edits for this id too
+        delete state.userData.editedPlaces[placeId];
+      } else {
+        state.userData.deletedIds.push(placeId);
+        delete state.userData.editedPlaces[placeId];
+      }
+
+      saveUserData();
+      rebuildPlaces();
+      renderTags();
+      renderPlaceCards();
+      updateMapMarkers();
+      showToast(`🗑 "${name}" 이(가) 삭제되었습니다.`);
+    }
+
+    function closeEditor() {
+      elements.editorModal.classList.remove('active');
+      setPickMode(false);
+      state.editingPlaceId = null;
+    }
+
+    // ================= EVENT BINDINGS =================
+
+    // Category button filter trigger
+    elements.filterBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        elements.filterBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        
+        state.filterCategory = btn.dataset.filter;
+        state.selectedTags.clear(); // Clear selected tags on category switch
+        
+        renderTags();
+        renderPlaceCards();
+        updateMapMarkers();
+      });
+    });
+
+    // Search query binding
+    elements.searchInput.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      renderPlaceCards();
+      updateMapMarkers();
+    });
+
+    // Mobile Panel Drawer Toggle
+    elements.mobileToggle.addEventListener("click", () => {
+      elements.sidebar.classList.toggle("mobile-active");
+      const isActive = elements.sidebar.classList.contains("mobile-active");
+      elements.mobileToggle.querySelector("span").textContent = isActive ? "지도 보기" : "목록 보기";
+      // Change icon
+      elements.mobileToggle.querySelector("svg").innerHTML = isActive
+        ? `<path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />`
+        : `<path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />`;
+    });
+
+    // --- MODAL EVENT LISTENERS ---
+    elements.openSettingsBtn.addEventListener("click", () => {
+      elements.kakaoKeyInput.value = state.kakaoApiKey;
+      elements.settingsModal.classList.add("active");
+    });
+
+    elements.closeSettingsBtn.addEventListener("click", () => {
+      elements.settingsModal.classList.remove("active");
+    });
+
+    // Close on backdrop click
+    elements.settingsModal.addEventListener("click", (e) => {
+      if (e.target === elements.settingsModal) {
+        elements.settingsModal.classList.remove("active");
+      }
+    });
+
+    elements.saveKeyBtn.addEventListener("click", () => {
+      const keyVal = elements.kakaoKeyInput.value.trim();
+      state.kakaoApiKey = keyVal;
+      localStorage.setItem("kakao_map_key", keyVal);
+      elements.settingsModal.classList.remove("active");
+      
+      // Reload map system
+      initMapSystem();
+    });
+
+    elements.clearKeyBtn.addEventListener("click", () => {
+      state.kakaoApiKey = "";
+      localStorage.removeItem("kakao_map_key");
+      elements.kakaoKeyInput.value = "";
+      elements.settingsModal.classList.remove("active");
+      
+      // Reload leaflet map fallback
+      initMapSystem();
+    });
+
+    // --- Place editor event bindings ---
+    elements.openEditorBtn.addEventListener('click', openEditorForNew);
+    elements.closeEditorBtn.addEventListener('click', closeEditor);
+    elements.cancelEditorBtn.addEventListener('click', closeEditor);
+    elements.saveEditorBtn.addEventListener('click', saveEditorForm);
+
+    elements.editorDeleteBtn.addEventListener('click', () => {
+      if (state.editingPlaceId !== null) {
+        closeEditor();
+        deletePlace(state.editingPlaceId);
+      }
+    });
+
+    // Clicking the location picker box enters pick mode
+    elements.locationPickerBox.addEventListener('click', () => {
+      elements.editorModal.classList.remove('active'); // hide modal so map is visible
+      setPickMode(true);
+    });
+
+    // Close editor modal on backdrop click
+    elements.editorModal.addEventListener('click', (e) => {
+      if (e.target === elements.editorModal) closeEditor();
+    });
+
+    // --- NEW TAG SYSTEM EVENT BINDINGS ---
+    // Reset button click
+    const resetBtn = document.getElementById("tags-reset-btn");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.selectedTags.clear();
+        renderTags();
+        renderPlaceCards();
+        updateMapMarkers();
+      });
+    }
+
+    // Toggle button click
+    const toggleBtn = document.getElementById("tags-toggle-btn");
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isCollapsed = elements.tagsContainer.classList.contains("collapsed");
+        if (isCollapsed) {
+          elements.tagsContainer.classList.remove("collapsed");
+          toggleBtn.textContent = "접기 ▴";
+        } else {
+          elements.tagsContainer.classList.add("collapsed");
+          toggleBtn.textContent = "펼치기 ▾";
+        }
+      });
+    }
+
+    // Tag Editor input keypress handlers
+    if (elements.editorTagInput) {
+      elements.editorTagInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleAddTagInput();
+        } else if (e.key === "," || e.key === "，") {
+          e.preventDefault();
+          handleAddTagInput();
+        } else if (e.key === "Backspace" && elements.editorTagInput.value === "") {
+          if (state.editingTags.length > 0) {
+            state.editingTags.pop();
+            renderEditorTags();
+          }
+        }
+      });
+    }
+
+    if (elements.editorTagAddBtn) {
+      elements.editorTagAddBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        handleAddTagInput();
+      });
+    }
+
+    // ================= APP INITIALIZATION =================
+    window.addEventListener("DOMContentLoaded", () => {
+      renderTags();
+      renderPlaceCards();
+      initMapSystem();
+
+      // Automatically refresh relative times (e.g. "방금 전", "5분 전") on visible status badges every 10 seconds
+      setInterval(() => {
+        state.places.forEach(place => {
+          const report = getPlaceStatus(place.id);
+          if (report && report.status !== "none") {
+            updateUIStatusForPlace(place.id);
+          }
+        });
+      }, 10000);
+    });
+  </script>
+</body>
+</html>
